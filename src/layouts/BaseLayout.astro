@@ -4,12 +4,13 @@ import { ViewTransitions } from 'astro:transitions';
 import Nav from '@components/common/Nav.astro';
 import Footer from '@components/common/Footer.astro';
 import Explorer from '@components/common/Explorer.astro';
+import CustomCursor from '@components/common/CustomCursor.astro';
 import { SITE } from '@/config';
 interface Props { title?: string; description?: string }
 const { title = `${SITE.title} — 小道的个人空间`, description = '我是 T4oist，也可以叫我小道。这里放着我的作品、学习记录和生活碎片。保持好奇，持续折腾。' } = Astro.props;
 ---
 <!DOCTYPE html>
-<html lang="zh-CN" class="cursor-effect-disabled">
+<html lang="zh-CN">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
@@ -51,6 +52,7 @@ const { title = `${SITE.title} — 小道的个人空间`, description = '我是
     <Footer />
     <Explorer />
     <div class="toast" role="status" aria-live="polite" id="toast"></div>
+    <CustomCursor />
     <script>import '../scripts/site';</script>
   </body>
 </html>

@@ -1,34 +1,363 @@
-<div class="cursor-ring" aria-hidden="true"></div>
+---
+/**
+ * 自定义光标：即时跟随的小圆点 + 弹簧追赶的圆环。
+ * 参考 jiangmuran.com 的双层光标（framer-motion spring: stiffness 300 / damping 25 / mass 0.5），
+ * 这里用原生 rAF 实现，无第三方依赖。
+ *
+ * 行为：
+ * - 悬停链接、按钮等可交互元素时圆环放大
+ * - 按下时圆环收紧，离开窗口时整体淡出
+ * - 触屏 / 减少动态效果 / 原生 <dialog> 打开时自动让位给系统光标
+ * - 文本输入框保留系统 I 形光标
+ */
+---
+<div class="cursor-layer" data-cursor-root transition:persist aria-hidden="true">
+  <span class="cursor-ring" data-cursor-ring></span>
+  <span class="cursor-dot" data-cursor-dot></span>
+</div>
+
 <style is:global>
-  .cursor-ring { position:fixed; left:0; top:0; width:24px; height:24px; border:1px solid var(--c-primary); border-radius:50%; pointer-events:none; z-index:90; opacity:0; transition:width .15s,height .15s,opacity .15s; }
-  .cursor-ring.hovering { width:38px; height:38px; }
-  @media (hover:none),(pointer:coarse),(prefers-reduced-motion:reduce) { .cursor-ring { display:none; } }
-</style>
-<script>
-  let cleanup = () => {};
-  function setupCursor() {
-    cleanup();
-    const ring=document.querySelector<HTMLElement>('.cursor-ring');
-    const media=window.matchMedia('(hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference)');
-    if (!ring) return;
-    const controller=new AbortController();
-    const {signal}=controller;
-    let frame=0;
-    const hide=()=>{ring.style.opacity='0';};
-    window.addEventListener('pointermove',event=>{
-      if (!media.matches || document.querySelector('dialog[open]')) {hide();return;}
-      cancelAnimationFrame(frame);
-      frame=requestAnimationFrame(()=>{
-        ring.classList.toggle('hovering',event.target instanceof Element && !!event.target.closest('a,button,input,summary,select'));
-        ring.style.transform=`translate(${event.clientX}px,${event.clientY}px) translate(-50%,-50%)`;
-        ring.style.opacity='.45';
-      });
-    },{signal,passive:true});
-    document.documentElement.addEventListener('pointerleave',hide,{signal});
-    window.addEventListener('blur',hide,{signal});
-    media.addEventListener('change',hide,{signal});
-    cleanup=()=>{controller.abort();cancelAnimationFrame(frame);};
+  /* display:contents 不生成盒子，避免包裹层形成 stacking context 而破坏 mix-blend-mode */
+  .cursor-layer { display: contents; }
+
+  .cursor-ring,
+  .cursor-dot {
+    position: fixed;
+    top: 0;
+    left: 0;
+    z-index: 9999;
+    display: block;
+    border-radius: 50%;
+    pointer-events: none;
+    opacity: 0;
+    translate: -50% -50%;
+    /* 白色 + difference：浅色纸面上呈墨色，深色模式与图片上自动反相 */
+    mix-blend-mode: difference;
+    will-change: transform, width, height, opacity;
+    transition:
+      width .28s var(--motion-ease, cubic-bezier(.2, .8, .2, 1)),
+      height .28s var(--motion-ease, cubic-bezier(.2, .8, .2, 1)),
+      opacity .2s ease;
   }
-  document.addEventListener('astro:page-load',setupCursor);
-  document.addEventListener('astro:before-swap',()=>cleanup());
+
+  .cursor-ring {
+    width: 26px;
+    height: 26px;
+    border: 2px solid #fff;
+    background: transparent;
+  }
+
+  .cursor-dot {
+    width: 4px;
+    height: 4px;
+    background: #fff;
+  }
+
+  /* 可见状态由脚本控制，避免在触屏或加载失败时出现孤立的圆环 */
+  html.cursor-custom .cursor-layer.is-visible .cursor-ring,
+  html.cursor-custom .cursor-layer.is-visible .cursor-dot { opacity: 1; }
+
+  /* 悬停在文本框上：收回自定义光标，交给系统 I 形光标 */
+  html.cursor-custom .cursor-layer.is-text .cursor-ring,
+  html.cursor-custom .cursor-layer.is-text .cursor-dot { opacity: 0; }
+
+  .cursor-layer.is-hover .cursor-ring {
+    width: 50px;
+    height: 50px;
+  }
+
+  .cursor-layer.is-hover .cursor-dot {
+    width: 2px;
+    height: 2px;
+  }
+
+  .cursor-layer.is-down .cursor-ring {
+    width: 34px;
+    height: 34px;
+  }
+
+  .cursor-layer.is-down .cursor-dot {
+    width: 2px;
+    height: 2px;
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    html.cursor-custom,
+    html.cursor-custom * { cursor: none; }
+
+    /* 文本框保留系统光标，否则无法判断插入点 */
+    html.cursor-custom textarea,
+    html.cursor-custom [contenteditable="true"],
+    html.cursor-custom input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="button"]):not([type="submit"]):not([type="reset"]):not([type="color"]):not([type="file"]) { cursor: text; }
+  }
+
+  @media (hover: none), (pointer: coarse) {
+    .cursor-layer { display: none; }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .cursor-layer { display: none; }
+  }
+
+  @media print {
+    .cursor-layer { display: none; }
+  }
+</style>
+
+<script>
+  const MOUSE_QUERY = '(hover: hover) and (pointer: fine)';
+  const REDUCED_QUERY = '(prefers-reduced-motion: reduce)';
+  const INTERACTIVE = 'a, button, [role="button"], summary, label, select, [data-cursor="hover"], .interactive';
+  const TEXT_FIELD = 'textarea, [contenteditable="true"], input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="button"]):not([type="submit"]):not([type="reset"]):not([type="color"]):not([type="file"])';
+
+  const finePointer = window.matchMedia(MOUSE_QUERY);
+  const reducedMotion = window.matchMedia(REDUCED_QUERY);
+
+  // 原站的弹簧参数：加速度 = (-k·位移 - c·速度) / 质量
+  const STIFFNESS = 300;
+  const DAMPING = 25;
+  const MASS = 0.5;
+
+  let teardown: (() => void) | null = null;
+
+  function mountCursor() {
+    teardown?.();
+
+    const layer = document.querySelector<HTMLElement>('[data-cursor-root]');
+    const ring = document.querySelector<HTMLElement>('[data-cursor-ring]');
+    const dot = document.querySelector<HTMLElement>('[data-cursor-dot]');
+    if (!layer || !ring || !dot) return;
+
+    const html = document.documentElement;
+    const controller = new AbortController();
+    const { signal } = controller;
+
+    let enabled = finePointer.matches && !reducedMotion.matches;
+    let inside = false;
+    let hovering = false;
+    let pressing = false;
+    let overText = false;
+    let primed = false;
+    let frame = 0;
+    let scrollFrame = 0;
+    let lastTime = 0;
+    let dialogOpen = Boolean(document.querySelector('dialog[open]'));
+
+    let targetX = -100;
+    let targetY = -100;
+    let ringX = -100;
+    let ringY = -100;
+    let velocityX = 0;
+    let velocityY = 0;
+
+    const isTextTarget = (target: EventTarget | null) =>
+      target instanceof Element && Boolean(target.closest(TEXT_FIELD));
+
+    const isInteractiveTarget = (target: EventTarget | null) =>
+      target instanceof Element && Boolean(target.closest(INTERACTIVE));
+
+    const pausedMotion = () => html.classList.contains('motion-paused');
+
+    const paint = () => {
+      const active = enabled && !dialogOpen;
+      html.classList.toggle('cursor-custom', active);
+      layer.classList.toggle('is-visible', active && inside);
+      layer.classList.toggle('is-hover', active && inside && hovering && !overText);
+      layer.classList.toggle('is-down', active && pressing);
+      layer.classList.toggle('is-text', active && overText);
+    };
+
+    const placeDot = (x: number, y: number) => {
+      dot.style.transform = `translate3d(${x}px, ${y}px, 0)`;
+    };
+
+    const placeRing = (x: number, y: number) => {
+      ring.style.transform = `translate3d(${x}px, ${y}px, 0)`;
+    };
+
+    const settle = () => {
+      cancelAnimationFrame(frame);
+      frame = 0;
+      lastTime = 0;
+      ringX = targetX;
+      ringY = targetY;
+      velocityX = 0;
+      velocityY = 0;
+      placeRing(ringX, ringY);
+    };
+
+    const tick = (time: number) => {
+      frame = 0;
+      if (!lastTime) lastTime = time;
+      // 切标签页回来时不要一步跳过去
+      const delta = Math.min((time - lastTime) / 1000, 1 / 16);
+      lastTime = time;
+
+      // 固定子步长积分，帧率高低都稳定
+      const steps = Math.max(1, Math.ceil(delta * 120));
+      const step = delta / steps;
+
+      for (let i = 0; i < steps; i += 1) {
+        velocityX += ((-STIFFNESS * (ringX - targetX) - DAMPING * velocityX) / MASS) * step;
+        velocityY += ((-STIFFNESS * (ringY - targetY) - DAMPING * velocityY) / MASS) * step;
+        ringX += velocityX * step;
+        ringY += velocityY * step;
+      }
+
+      const settled =
+        Math.abs(ringX - targetX) < 0.1 &&
+        Math.abs(ringY - targetY) < 0.1 &&
+        Math.abs(velocityX) < 0.1 &&
+        Math.abs(velocityY) < 0.1;
+
+      if (settled) {
+        settle();
+        return;
+      }
+
+      placeRing(ringX, ringY);
+      frame = requestAnimationFrame(tick);
+    };
+
+    const moveTo = (x: number, y: number) => {
+      targetX = x;
+      targetY = y;
+      placeDot(x, y);
+
+      if (!primed) {
+        primed = true;
+        ringX = x;
+        ringY = y;
+        placeRing(x, y);
+      }
+
+      // 用户主动暂停动效时，圆环直接贴合，不再追赶
+      if (pausedMotion()) {
+        ringX = x;
+        ringY = y;
+        velocityX = 0;
+        velocityY = 0;
+        cancelAnimationFrame(frame);
+        frame = 0;
+        lastTime = 0;
+        placeRing(x, y);
+        return;
+      }
+
+      if (!frame) {
+        lastTime = 0;
+        frame = requestAnimationFrame(tick);
+      }
+    };
+
+    const readTarget = (target: EventTarget | null) => {
+      overText = isTextTarget(target);
+      hovering = !overText && isInteractiveTarget(target);
+    };
+
+    const onPointerMove = (event: PointerEvent) => {
+      if (event.pointerType === 'touch') return;
+      inside = true;
+      readTarget(event.target);
+      paint();
+      if (!enabled) return;
+      moveTo(event.clientX, event.clientY);
+    };
+
+    const onPointerOver = (event: PointerEvent) => {
+      if (event.pointerType === 'touch') return;
+      readTarget(event.target);
+      paint();
+    };
+
+    const onPointerDown = () => {
+      pressing = true;
+      paint();
+    };
+
+    const onPointerUp = () => {
+      pressing = false;
+      paint();
+    };
+
+    const onLeave = () => {
+      inside = false;
+      hovering = false;
+      pressing = false;
+      paint();
+    };
+
+    const onEnter = (event: PointerEvent) => {
+      if (event.pointerType === 'touch') return;
+      inside = true;
+      paint();
+    };
+
+    // 滚动后指针下方的内容会变，重新判定一次悬停目标
+    const onScroll = () => {
+      if (scrollFrame) return;
+      scrollFrame = requestAnimationFrame(() => {
+        scrollFrame = 0;
+        if (!inside || !enabled) return;
+        const el = document.elementFromPoint(targetX, targetY);
+        readTarget(el);
+        paint();
+      });
+    };
+
+    const syncEnvironment = () => {
+      enabled = finePointer.matches && !reducedMotion.matches;
+      if (!enabled) {
+        inside = false;
+        hovering = false;
+        pressing = false;
+        settle();
+      }
+      paint();
+    };
+
+    const dialogObserver = new MutationObserver(() => {
+      const next = Boolean(document.querySelector('dialog[open]'));
+      if (next !== dialogOpen) {
+        dialogOpen = next;
+        paint();
+      }
+    });
+    dialogObserver.observe(html, { attributes: true, attributeFilter: ['open'], subtree: true });
+
+    const motionObserver = new MutationObserver(syncEnvironment);
+    motionObserver.observe(html, { attributes: true, attributeFilter: ['class'] });
+
+    window.addEventListener('pointermove', onPointerMove, { signal, passive: true });
+    window.addEventListener('pointerover', onPointerOver, { signal, passive: true });
+    window.addEventListener('pointerdown', onPointerDown, { signal, passive: true });
+    window.addEventListener('pointerup', onPointerUp, { signal, passive: true });
+    window.addEventListener('pointercancel', onPointerUp, { signal, passive: true });
+    window.addEventListener('scroll', onScroll, { signal, passive: true });
+    window.addEventListener('blur', onLeave, { signal });
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden) onLeave();
+    }, { signal });
+    html.addEventListener('pointerleave', onLeave, { signal });
+    html.addEventListener('pointerenter', onEnter, { signal });
+    finePointer.addEventListener('change', syncEnvironment, { signal });
+    reducedMotion.addEventListener('change', syncEnvironment, { signal });
+
+    paint();
+
+    teardown = () => {
+      controller.abort();
+      dialogObserver.disconnect();
+      motionObserver.disconnect();
+      cancelAnimationFrame(frame);
+      cancelAnimationFrame(scrollFrame);
+      frame = 0;
+      scrollFrame = 0;
+      html.classList.remove('cursor-custom');
+      layer.classList.remove('is-visible', 'is-hover', 'is-down', 'is-text');
+    };
+  }
+
+  document.addEventListener('astro:page-load', mountCursor);
+  if (document.readyState !== 'loading') mountCursor();
 </script>
