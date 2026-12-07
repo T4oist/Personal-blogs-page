@@ -54,8 +54,8 @@ published: true
 
 如果文章需要图片：
 
-- 放在 `public/`：用 `/image-name.png` 引用。
-- 放在 `src/content/blog/`：按 Astro Markdown 的相对路径方式引用。
+- 推荐统一放在 `public/images/blog/`：用 `/images/blog/图片名.jpg` 引用。
+- 如需保留旧 URL 但规范文件名，可在 frontmatter 中显式添加 `slug` 字段。
 
 ## 2. 本地预览
 
@@ -150,7 +150,7 @@ outdir: dist
 ## 注意事项
 
 - 提交前确认 `git status` 中的改动都是这次想发布的内容。
-- `node_modules/`、`dist/`、`build/` 不需要提交。
+- `node_modules/`、`dist/`、`build/`、`.astro/` 不需要提交。
 - 如果 GitHub Action 部署失败，优先检查仓库 Secrets 中是否配置了 `RTH_API_KEY`。
-- 如果热铁盒部署目标异常，检查 GitHub Action 的 `site: T4oist` 和本地脚本的 `site: t4oist.online` 是否需要统一。
+- 热铁盒部署目标已统一在 `rth-host.json` 中配置为 `site: t4oist.online`（`astro.config.mjs` 的 `site` 也已同步为 `https://t4oist.online`）。
 - 当前终端里中文可能出现乱码；发布前以编辑器和浏览器预览中的显示结果为准。

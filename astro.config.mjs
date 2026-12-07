@@ -7,7 +7,7 @@ export default defineConfig({
     vue(),
     tailwind()
   ],
-  site: 'https://t4oist.home',
+  site: 'https://t4oist.online',
   markdown: {
     shikiConfig: {
       theme: 'github-dark',

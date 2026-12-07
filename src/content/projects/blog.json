@@ -4,7 +4,7 @@
   "tech": ["Astro", "Vue", "Tailwind CSS", "TypeScript"],
   "featured": true,
   "github": "https://github.com/T4oist/Personal-blogs-page",
-  "link": "https://t4oist.retiehe.com",
+  "link": "https://t4oist.online",
   "links": [
     {
       "type": "github",
@@ -13,7 +13,7 @@
     },
     {
       "type": "website",
-      "url": "https://t4oist.retiehe.com",
+      "url": "https://t4oist.online",
       "label": "在线预览"
     }
   ]

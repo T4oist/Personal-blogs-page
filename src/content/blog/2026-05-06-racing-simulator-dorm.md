@@ -1,4 +1,5 @@
 ---
+slug: "racing-simulator-dorm"
 title: "宿舍搭模拟器的一点心得"
 description: "在有限的宿舍空间里折腾赛车模拟器的一些心得，小小记录一下。"
 date: 2026-05-06

@@ -5,13 +5,6 @@ export const SITE = {
   avatar: '/avatar.webp',
 }
 
-export const NAV_LINKS = [
-  { name: 'Home', href: '/' },
-  { name: 'Profile', href: '/profile' },
-  { name: 'Blog', href: '/blog' },
-  { name: 'Projects', href: '/projects' },
-]
-
 export const SOCIAL_LINKS = [
   { name: 'GitHub', icon: 'github', href: 'https://github.com/T4oist' },
   { name: 'Email', icon: 'email', href: 'mailto:ziteng_wang611@163.com' },

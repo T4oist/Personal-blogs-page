@@ -10,6 +10,7 @@ coverage
 dist
 dist-ssr
 build
+.astro
 
 # Misc
 .DS_Store
