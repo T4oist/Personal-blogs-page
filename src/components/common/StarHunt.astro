@@ -1,0 +1,40 @@
+---
+import Icon from './Icon.astro';
+import { STARS } from '@/config';
+---
+<button type="button" class="star-float-hud mono" data-open-star-log aria-label="打开探索图鉴" title="Field Log">
+  <span class="star-float-glyph" aria-hidden="true">✳</span>
+  <span class="star-float-count"><span data-star-count>0</span>/{STARS.length}</span>
+</button>
+<dialog id="star-log" aria-labelledby="star-log-title">
+  <header class="explorer-heading">
+    <h2 id="star-log-title">FIELD LOG · ✳ <span data-star-count>0</span> / {STARS.length}</h2>
+    <button type="button" data-close-star-log class="icon-button" aria-label="关闭探索图鉴"><Icon name="close" size={18}/></button>
+  </header>
+  <div class="star-log-body">
+    <p class="star-log-note">全站漂浮着 {STARS.length} 颗可点击的 ✳，收集进度保存在本地浏览器。</p>
+    <ul class="star-log-grid" data-star-list>
+      {STARS.map(star => (
+        <li class="star-slot" data-slot-id={star.id}>
+          <div class="star-slot-top mono">
+            <span>{star.code}</span>
+            <span class="star-slot-state" data-slot-state>未发现</span>
+          </div>
+          <strong class="star-slot-title" data-slot-title data-found-text={star.page} data-hint-text={star.hint}>{star.hint}</strong>
+        </li>
+      ))}
+    </ul>
+    <section class="star-reward" data-star-reward hidden>
+      <div class="star-reward-head mono">
+        <span>SECRET DISPATCH</span>
+        <span>7 / 7</span>
+      </div>
+      <p>你把整个站点的角落都翻了一遍。送你一个排版透视开关，可以看到这个网站底层的网格线。</p>
+      <button type="button" class="button button-small" data-grid-toggle aria-pressed="false">GRID MODE · OFF</button>
+    </section>
+  </div>
+  <footer class="explorer-footer">
+    <span class="mono">LOCAL STORAGE</span>
+    <button type="button" class="text-button" data-reset-stars hidden>重置进度</button>
+  </footer>
+</dialog>

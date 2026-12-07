@@ -27,6 +27,7 @@ const nextPost = currentIndex > 0 ? sortedPosts[currentIndex - 1] : null;
 ---
 
 <PostLayout
+  slug={post.slug}
   title={post.data.title}
   description={post.data.description}
   date={post.data.date}

@@ -5,5 +5,6 @@ const moments = (await getCollection('moments')).sort((a,b) => b.data.date.getTi
 ---
 <section class="moments-panel">
   <div class="section-line"><h2>Fragments</h2></div>
-  {moments.length ? moments.map(moment => <div class="moment"><time datetime={moment.data.date.toISOString()}>{dayjs(moment.data.date).format('YYYY-MM-DD HH:mm')}</time><p>{moment.body}</p>{moment.data.mood && <span>{moment.data.mood}</span>}{moment.data.location && <small>{moment.data.location}</small>}</div>) : <p class="empty-state">—</p>}
+  {moments.length ? moments.map(moment => <div class="moment"><time datetime={moment.data.date.toISOString()}>{dayjs(moment.data.date).format('YYYY.MM.DD')}</time><p>{moment.body}</p>{moment.data.mood && <span>{moment.data.mood}</span>}{moment.data.location && <small>{moment.data.location}</small>}</div>) : <p class="empty-state">—</p>}
+  <button type="button" class="floating-star star-trigger" data-star-id="moments" aria-label="收集星标" title="✳">✳</button>
 </section>

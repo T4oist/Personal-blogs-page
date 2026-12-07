@@ -163,11 +163,16 @@ export function setupMotion(signal: AbortSignal) {
   field?.addEventListener('pointerleave',()=>{pointerX=0;pointerY=0;},{signal});
 
   document.querySelectorAll<HTMLElement>('[data-work-row]').forEach(row=>{
+    const reset=()=>{row.style.removeProperty('--preview-dx');row.style.removeProperty('--preview-dy');};
     row.addEventListener('pointermove',event=>{
       if(paused() || !fine.matches) return;
       const rect=row.getBoundingClientRect();
-      row.style.setProperty('--preview-x',`${Math.max(140,Math.min(rect.width-140,event.clientX-rect.left))}px`);
+      const nx=(event.clientX-rect.left)/rect.width*2-1;
+      const ny=(event.clientY-rect.top)/rect.height*2-1;
+      row.style.setProperty('--preview-dx',`${(nx*16).toFixed(1)}px`);
+      row.style.setProperty('--preview-dy',`${(ny*10).toFixed(1)}px`);
     },{signal,passive:true});
+    row.addEventListener('pointerleave',reset,{signal});
   });
   document.querySelectorAll<HTMLElement>('[data-magnetic]').forEach(link=>{
     const reset=()=>{link.style.removeProperty('--magnet-x');link.style.removeProperty('--magnet-y');};

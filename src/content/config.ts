@@ -33,6 +33,9 @@ const projects = defineCollection({
     github: z.string().url().optional(),
     image: z.string().optional(),
     featured: z.boolean().default(false),
+    year: z.string().optional(),
+    highlights: z.array(z.string()).default([]),
+    relatedPost: z.string().optional(),
     links: z.array(z.object({
       type: z.enum(['github', 'website', 'demo', 'docs', 'link']),
       url: z.string().url(),

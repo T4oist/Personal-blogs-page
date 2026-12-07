@@ -1,0 +1,32 @@
+---
+import BaseLayout from '@layouts/BaseLayout.astro';
+import Comments from '@components/common/Comments.astro';
+import { GISCUS_CONFIG } from '@/config';
+---
+<BaseLayout title="Guestbook | T4oist" description="T4oist 的访客留言墙。打个招呼，推荐一首歌，或者留下足迹。">
+  <div class="page-shell guestbook-shell">
+    <header class="page-heading">
+      <div class="section-label mono"><span>FIG. 005 / SIGNBOOK</span><span>XI’AN, CN</span></div>
+      <h1>GUESTBOOK</h1>
+    </header>
+    <section class="guestbook-card">
+      <div class="guestbook-card-copy">
+        <p class="guestbook-lead">留下一句招呼、推荐一首歌，或者告诉我你在网站里发现了什么。</p>
+        <div class="guestbook-prompts mono" aria-label="留言话题参考">
+          <span>打个招呼</span>
+          <span>推荐一首歌</span>
+          <span>聊聊模拟赛车 / 代码</span>
+        </div>
+      </div>
+      <div class="guestbook-stamp-wrap">
+        <div class="guestbook-stamp mono" aria-hidden="true">
+          <span>POSTMARK</span>
+          <span>XI’AN</span>
+          <span>2026</span>
+        </div>
+        <button type="button" class="floating-star star-trigger guestbook-star" data-star-id="guestbook" aria-label="收集星标" title="✳">✳</button>
+      </div>
+    </section>
+    <Comments {...GISCUS_CONFIG} mapping="specific" term="guestbook" heading="SIGNBOOK" />
+  </div>
+</BaseLayout>

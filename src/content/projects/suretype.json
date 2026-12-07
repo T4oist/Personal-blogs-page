@@ -2,7 +2,13 @@
   "name": "SureType",
   "description": "一个当下显示输入状态的软件，防止你在聊天框切来切去找不到中文",
   "tech": ["C#", ".NET", "WPF", "PowerShell"],
+  "year": "2026",
   "featured": true,
+  "highlights": [
+    "在输入焦点附近即时提示当前中 / 英文输入法状态",
+    "基于 WPF 轻量常驻，切窗聊天时减少误打字母",
+    "支持免安装脚本快速构建与启动"
+  ],
   "github": "https://github.com/T4oist/SureType",
   "links": [
     {

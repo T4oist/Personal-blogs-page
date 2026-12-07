@@ -2,6 +2,12 @@
 import { SITE } from '@/config';
 ---
 <footer class="site-footer">
-  <div><span class="footer-copy">© {new Date().getFullYear()} {SITE.author}</span></div>
-  <div class="footer-links"><a href="https://icp.gov.moe/?keyword=20260611" target="_blank" rel="noopener noreferrer">萌ICP备20260611号</a><a href="https://astro.build" target="_blank" rel="noopener noreferrer">Astro ↗</a></div>
+  <div class="footer-meta">
+    <span class="footer-copy">© {new Date().getFullYear()} {SITE.author}</span>
+  </div>
+  <div class="footer-links">
+    <a href="/guestbook">Guestbook</a>
+    <a href="https://icp.gov.moe/?keyword=20260611" target="_blank" rel="noopener noreferrer">萌ICP备20260611号</a>
+    <a href="https://astro.build" target="_blank" rel="noopener noreferrer">Astro ↗</a>
+  </div>
 </footer>

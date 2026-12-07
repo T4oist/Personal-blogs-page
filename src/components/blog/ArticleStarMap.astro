@@ -1,0 +1,318 @@
+---
+import { getCollection } from 'astro:content';
+import Icon from '@components/common/Icon.astro';
+
+const posts = (await getCollection('blog', ({ data }) => data.published !== false))
+  .sort((a, b) => b.data.date.getTime() - a.data.date.getTime());
+
+const CX = 420;
+const CY = 340;
+
+const categoryOrder = [...new Set(posts.map(p => p.data.category || '随笔'))];
+const sectorSpan = (Math.PI * 2) / Math.max(categoryOrder.length, 1);
+
+interface StarNode {
+  index: number;
+  code: string;
+  slug: string;
+  title: string;
+  shortTitle: string;
+  description: string;
+  date: string;
+  category: string;
+  tags: string[];
+  topics: string[];
+  searchText: string;
+  x: number;
+  y: number;
+  labelRight: boolean;
+}
+
+const byCategory = new Map<string, typeof posts>();
+categoryOrder.forEach(cat => byCategory.set(cat, []));
+posts.forEach(post => {
+  const cat = post.data.category || '随笔';
+  byCategory.get(cat)!.push(post);
+});
+
+const postIndexMap = new Map<string, number>();
+posts.forEach((p, idx) => postIndexMap.set(p.slug, idx));
+
+const starNodes: StarNode[] = [];
+const sectors = categoryOrder.map((cat, sectorIdx) => {
+  const startAngle = -Math.PI / 2 + sectorIdx * sectorSpan;
+  const midAngle = startAngle + sectorSpan / 2;
+  const catPosts = byCategory.get(cat) || [];
+  const rings = catPosts.length === 1 ? [168] : catPosts.length === 2 ? [132, 212] : [116, 178, 232, 148, 210];
+
+  catPosts.forEach((post, i) => {
+    const pad = Math.min(0.24, sectorSpan * 0.2);
+    const usable = Math.max(0.2, sectorSpan - pad * 2);
+    const t = catPosts.length === 1 ? 0.5 : i / (catPosts.length - 1);
+    const angle = startAngle + pad + usable * t;
+    const r = rings[i % rings.length];
+    const x = Number((CX + Math.cos(angle) * r).toFixed(1));
+    const y = Number((CY + Math.sin(angle) * r).toFixed(1));
+    const globalIndex = postIndexMap.get(post.slug) ?? 0;
+    const cleanBody = post.body.replace(/[#>*_`!\[\]\(\)]/g, '').replace(/\s+/g, ' ').trim();
+    const rawExcerpt = (post.data.description || cleanBody.slice(0, 84)).trim();
+    const shortTitle = post.data.title.length > 9 ? post.data.title.slice(0, 9) + '…' : post.data.title;
+    starNodes.push({
+      index: globalIndex,
+      code: String(globalIndex + 1).padStart(2, '0'),
+      slug: post.slug,
+      title: post.data.title,
+      shortTitle,
+      description: rawExcerpt || '无摘要',
+      date: post.data.date.toISOString().slice(0, 10).replaceAll('-', '.'),
+      category: cat,
+      tags: post.data.tags,
+      topics: [...new Set([cat, ...post.data.tags].filter(Boolean))],
+      searchText: `${post.data.title} ${post.data.description || ''} ${cat} ${post.data.tags.join(' ')} ${cleanBody.slice(0, 400)}`.toLocaleLowerCase(),
+      x,
+      y,
+      labelRight: Math.cos(angle) >= -0.15,
+    });
+  });
+
+  const labelR = 304;
+  return {
+    name: cat,
+    count: catPosts.length,
+    spokeX: Number((CX + Math.cos(startAngle) * 272).toFixed(1)),
+    spokeY: Number((CY + Math.sin(startAngle) * 272).toFixed(1)),
+    labelX: Number((CX + Math.cos(midAngle) * labelR).toFixed(1)),
+    labelY: Number((CY + Math.sin(midAngle) * labelR).toFixed(1)),
+  };
+});
+
+starNodes.sort((a, b) => a.index - b.index);
+
+interface StarEdge {
+  from: string;
+  to: string;
+  kind: 'tag' | 'category';
+  shared: string[];
+  d: string;
+}
+
+const edges: StarEdge[] = [];
+for (let i = 0; i < starNodes.length; i++) {
+  for (let j = i + 1; j < starNodes.length; j++) {
+    const a = starNodes[i];
+    const b = starNodes[j];
+    const sharedTags = a.tags.filter(t => b.tags.includes(t));
+    const sameCat = a.category === b.category;
+    if (sharedTags.length === 0 && !sameCat) continue;
+    const midX = (a.x + b.x) / 2;
+    const midY = (a.y + b.y) / 2;
+    const ctrlX = Number((midX * 0.78 + CX * 0.22).toFixed(1));
+    const ctrlY = Number((midY * 0.78 + CY * 0.22).toFixed(1));
+    edges.push({
+      from: a.slug,
+      to: b.slug,
+      kind: sharedTags.length > 0 ? 'tag' : 'category',
+      shared: sharedTags.length > 0 ? sharedTags : [a.category],
+      d: `M ${a.x} ${a.y} Q ${ctrlX} ${ctrlY} ${b.x} ${b.y}`,
+    });
+  }
+}
+
+const tagFreq = new Map<string, number>();
+posts.forEach(p => p.data.tags.forEach(t => tagFreq.set(t, (tagFreq.get(t) || 0) + 1)));
+const filterTopics = [
+  ...categoryOrder,
+  ...[...tagFreq.entries()].filter(([tag, n]) => n >= 2 && !categoryOrder.includes(tag)).map(([tag]) => tag),
+];
+
+const ticks = Array.from({ length: 72 }, (_, i) => {
+  const a = (i / 72) * Math.PI * 2;
+  const r1 = i % 6 === 0 ? 261 : i % 3 === 0 ? 265 : 268;
+  const r2 = 272;
+  return {
+    x1: Number((CX + Math.cos(a) * r1).toFixed(1)),
+    y1: Number((CY + Math.sin(a) * r1).toFixed(1)),
+    x2: Number((CX + Math.cos(a) * r2).toFixed(1)),
+    y2: Number((CY + Math.sin(a) * r2).toFixed(1)),
+    major: i % 6 === 0,
+  };
+});
+
+// Subtle deterministic ambient dust specks across the open sky
+const dust = Array.from({ length: 28 }, (_, i) => {
+  const s1 = Math.sin(i * 12.9898 + 1.7) * 43758.5453;
+  const s2 = Math.sin(i * 78.233 + 3.1) * 43758.5453;
+  const f1 = s1 - Math.floor(s1);
+  const f2 = s2 - Math.floor(s2);
+  const angle = f1 * Math.PI * 2;
+  const dist = 54 + f2 * 285;
+  return {
+    x: Number((CX + Math.cos(angle) * dist).toFixed(1)),
+    y: Number((CY + Math.sin(angle) * dist).toFixed(1)),
+    r: i % 4 === 0 ? 1.5 : 0.9,
+  };
+});
+
+const defaultStar = starNodes[0];
+---
+<div class="observatory-page" id="constellation" data-starmap-view data-starmap-graph={JSON.stringify({ nodes: starNodes, edges })}>
+  <header class="obs-topbar">
+    <div class="obs-brand-row">
+      <div class="obs-title-cluster">
+        <h1>NOTES</h1>
+        <button type="button" class="floating-star star-trigger obs-page-star" data-star-id="blog" aria-label="收集星标" title="✳">✳</button>
+      </div>
+      <div class="obs-stats mono">
+        <span data-explored-count data-total-posts={posts.length}>EXPLORED 0 / {posts.length}</span>
+        <span aria-hidden="true">·</span>
+        <span data-starmap-status>{starNodes.length} STARS · {edges.length} LINKS</span>
+      </div>
+    </div>
+
+    <div class="obs-controls">
+      <label class="obs-search">
+        <Icon name="search" size={16}/>
+        <input type="search" data-map-query placeholder="搜索文章或标签…" aria-label="搜索星图文章" />
+      </label>
+      <button type="button" class="chip" data-map-unread aria-pressed="false">UNREAD</button>
+      <button type="button" class="button button-small" data-random-post aria-label="随机阅读一篇文章"><Icon name="shuffle" size={15}/><span>RANDOM</span></button>
+    </div>
+  </header>
+
+  <nav class="obs-ribbon" aria-label="按主题点亮星群">
+    <div class="obs-topic-pills">
+      <button type="button" class="obs-pill" data-map-topic="all" aria-pressed="true">全部</button>
+      {filterTopics.map(topic => (
+        <button type="button" class="obs-pill" data-map-topic={topic} aria-pressed="false">{topic}</button>
+      ))}
+      <button type="button" class="obs-pill obs-pill-custom" data-custom-topic hidden aria-pressed="true"></button>
+    </div>
+    <button type="button" class="text-button obs-reset-btn" data-starmap-reset>重置视图</button>
+  </nav>
+
+  <div class="obs-workspace">
+    <section class="obs-sky" aria-label="天文星图画布">
+      <svg class="obs-svg" viewBox="0 0 840 680" role="img" aria-label="按分类与共享标签绘制的整页文章天文星图">
+        <g class="obs-dust" aria-hidden="true">
+          {dust.map(d => <circle cx={d.x} cy={d.y} r={d.r} />)}
+        </g>
+
+        <g class="obs-guides" aria-hidden="true">
+          <circle cx={CX} cy={CY} r="95" />
+          <circle cx={CX} cy={CY} r="165" />
+          <circle cx={CX} cy={CY} r="235" />
+          <circle cx={CX} cy={CY} r="272" class="obs-rim" />
+          <line x1={CX - 12} y1={CY} x2={CX + 12} y2={CY} />
+          <line x1={CX} y1={CY - 12} x2={CX} y2={CY + 12} />
+          {ticks.map(t => <line x1={t.x1} y1={t.y1} x2={t.x2} y2={t.y2} class={t.major ? 'obs-tick obs-tick-major' : 'obs-tick'} />)}
+          {sectors.map(s => <line x1={CX} y1={CY} x2={s.spokeX} y2={s.spokeY} class="obs-spoke" />)}
+        </g>
+
+        <g class="obs-sectors mono" aria-hidden="true">
+          {sectors.map(s => (
+            <text x={s.labelX} y={s.labelY} text-anchor="middle" dominant-baseline="middle" data-sector-label={s.name}>
+              {s.name} ({s.count})
+            </text>
+          ))}
+        </g>
+
+        <g class="obs-edges" aria-hidden="true">
+          {edges.map(edge => (
+            <path
+              d={edge.d}
+              class={`obs-edge obs-edge-${edge.kind}`}
+              data-edge-from={edge.from}
+              data-edge-to={edge.to}
+              data-edge-shared={edge.shared.join(',')}
+            />
+          ))}
+        </g>
+
+        <g class="obs-nodes">
+          {starNodes.map(node => (
+            <g
+              class={`obs-node${node.index === 0 ? ' is-active' : ''}`}
+              transform={`translate(${node.x}, ${node.y})`}
+              data-star-node={node.slug}
+              data-node-topics={JSON.stringify(node.topics)}
+              tabindex="0"
+              role="button"
+              aria-label={`${node.code} ${node.title}（${node.category}）`}
+            >
+              <circle r="24" class="obs-hit" />
+              <circle r="16" class="obs-halo" />
+              <circle r="8.5" class="obs-ring" />
+              <path d="M0 -7.5 L2 -2 L7.5 0 L2 2 L0 7.5 L-2 2 L-7.5 0 L-2 -2 Z" class="obs-core" />
+              <text
+                x={node.labelRight ? 15 : -15}
+                y="-4"
+                text-anchor={node.labelRight ? 'start' : 'end'}
+                class="obs-code mono"
+              >{node.code}</text>
+              <text
+                x={node.labelRight ? 15 : -15}
+                y="10"
+                text-anchor={node.labelRight ? 'start' : 'end'}
+                class="obs-node-title"
+              >{node.shortTitle}</text>
+            </g>
+          ))}
+        </g>
+      </svg>
+
+      <div class="obs-sky-legend mono" aria-hidden="true">
+        <span><i>✦</i> 已读</span>
+        <span><i>○</i> 未读</span>
+        <span><i>—</i> 共享标签</span>
+        <span><i>┄</i> 同分类</span>
+      </div>
+    </section>
+
+    <aside class="obs-sheet" aria-label="文章检视与星轨索引">
+      {defaultStar && (
+        <article class="obs-dossier" data-obs-detail>
+          <div class="obs-detail-meta mono">
+            <span data-detail-code>#{defaultStar.code}</span>
+            <span data-detail-cat>{defaultStar.category}</span>
+            <span data-detail-date>{defaultStar.date}</span>
+            <span class="read-stamp" data-detail-read hidden>READ</span>
+          </div>
+          <h2 data-detail-title>{defaultStar.title}</h2>
+          <p class="obs-detail-desc" data-detail-desc>{defaultStar.description}</p>
+          <div class="obs-detail-tags mono" data-detail-tags>
+            {defaultStar.tags.map(tag => <button type="button" class="obs-tag-link" data-jump-tag={tag}>#{tag}</button>)}
+          </div>
+          <div class="obs-related" data-obs-related>
+            <span class="obs-related-label mono">相连星轨</span>
+            <div class="obs-related-list" data-related-list></div>
+          </div>
+          <a class="button obs-open-btn" data-detail-link href={`/blog/${defaultStar.slug}`}><span>阅读这篇文章</span><Icon name="external" size={17}/></a>
+        </article>
+      )}
+
+      <div class="obs-empty" data-obs-empty hidden>
+        <p>没有匹配的星点。</p>
+        <button type="button" class="text-button" data-starmap-reset>重置筛选 ↗</button>
+      </div>
+
+      <div class="obs-index-wrap">
+        <div class="obs-index-head mono">
+          <span>STAR INDEX</span>
+          <span data-obs-index-count>{starNodes.length} / {starNodes.length}</span>
+        </div>
+        <ul class="obs-index" data-obs-index>
+          {starNodes.map(node => (
+            <li data-filter-item data-index-item={node.slug} data-post-slug={node.slug} data-node-topics={JSON.stringify(node.topics)}>
+              <button type="button" class={`obs-index-btn${node.index === 0 ? ' is-active' : ''}`} data-select-star={node.slug}>
+                <span class="obs-index-code mono">{node.code}</span>
+                <span class="obs-index-title">{node.title}</span>
+                <span class="obs-index-cat mono">{node.category}</span>
+                <span class="obs-index-dot mono" data-index-read-dot aria-hidden="true">○</span>
+              </button>
+            </li>
+          ))}
+        </ul>
+      </div>
+    </aside>
+  </div>
+</div>

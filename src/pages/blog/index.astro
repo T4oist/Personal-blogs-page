@@ -1,11 +1,7 @@
 ---
 import BaseLayout from '@layouts/BaseLayout.astro';
-import PostList from '@components/blog/PostList.astro';
-import Icon from '@components/common/Icon.astro';
+import ArticleStarMap from '@components/blog/ArticleStarMap.astro';
 ---
-<BaseLayout title="文字与记录 | T4oist">
-  <div class="page-shell">
-    <header class="page-heading archive-heading"><h1>NOTES</h1><button class="visual-link" data-random-post aria-label="随机文章" title="Shuffle"><Icon name="shuffle" size={24}/></button></header>
-    <PostList />
-  </div>
+<BaseLayout title="文字与记录 | T4oist" description="T4oist 的文章天文星图：按主题与共享标签探索全部笔记。">
+  <ArticleStarMap />
 </BaseLayout>

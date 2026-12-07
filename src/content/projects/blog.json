@@ -2,7 +2,14 @@
   "name": "个人博客",
   "description": "使用 Astro + Vue + Tailwind CSS 搭建的个人博客网站",
   "tech": ["Astro", "Vue", "Tailwind CSS", "TypeScript"],
+  "year": "2026",
   "featured": true,
+  "highlights": [
+    "米白纸面与深棕墨线双主题排版，支持动效暂停与全站快捷键搜索",
+    "跨页持续播放的黑胶音乐盒、文章星图与 ✳ 收集彩蛋",
+    "纯静态构建与自动化链接检查，部署于热铁盒 Web Hosting"
+  ],
+  "relatedPost": "/blog/new-blogs-335ac1c2017d80cb9869ed20af4bc83d",
   "github": "https://github.com/T4oist/Personal-blogs-page",
   "link": "https://t4oist.online",
   "links": [

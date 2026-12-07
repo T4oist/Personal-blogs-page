@@ -2,7 +2,13 @@
   "name": "掸一缕 - 照片清理App",
   "description": "一款照片管理应用，随机照片挑选使所有人都能无痛有趣的整理手机相册，释放存储空间",
   "tech": ["Java", "Android SDK", "MediaStore API", "Gradle"],
+  "year": "2026",
   "featured": true,
+  "highlights": [
+    "基于 MediaStore API 读取本地相册，随机抽选减轻整理决策疲劳",
+    "轻量滑动筛选交互，快速保留精彩瞬间或移入回收站",
+    "原生 Android 实现，无需联网即可离线整理"
+  ],
   "github": "https://github.com/T4oist/Danyilu_photo-management",
   "links": [
     {

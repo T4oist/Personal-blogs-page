@@ -1,0 +1,26 @@
+---
+import { NOW_STATUS } from '@/config';
+---
+<div class="header-now" data-now-status data-now-items={JSON.stringify(NOW_STATUS.items)}>
+  <details class="now-disclosure">
+    <summary aria-label="查看当前状态" title="NOW">
+      <span class="status-dot now-dot" aria-hidden="true"></span>
+      <span class="now-prefix mono">NOW</span>
+      <span class="now-ticker mono" data-now-ticker>· {NOW_STATUS.items[0].label}</span>
+    </summary>
+    <div class="now-panel">
+      <div class="now-panel-head mono">
+        <span>NOW LOG</span>
+        <span>UPDATED {NOW_STATUS.updated}</span>
+      </div>
+      <dl class="now-list">
+        {NOW_STATUS.items.map(item => (
+          <div class="now-item">
+            <dt class="mono">{item.label}</dt>
+            <dd>{item.value}</dd>
+          </div>
+        ))}
+      </dl>
+    </div>
+  </details>
+</div>

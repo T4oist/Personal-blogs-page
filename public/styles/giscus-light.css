@@ -1,0 +1,76 @@
+/*! T4oist paper-and-ink light theme for Giscus */
+main {
+  --color-prettylights-syntax-comment: #706552;
+  --color-prettylights-syntax-constant: #403a32;
+  --color-prettylights-syntax-entity: #51493d;
+  --color-prettylights-syntax-storage-modifier-import: #403a32;
+  --color-prettylights-syntax-entity-tag: #51493d;
+  --color-prettylights-syntax-keyword: #302c27;
+  --color-prettylights-syntax-string: #62594a;
+  --color-prettylights-syntax-variable: #403a32;
+  --color-btn-text: #403a32;
+  --color-btn-bg: #ebe7d1;
+  --color-btn-border: #403a3266;
+  --color-btn-shadow: none;
+  --color-btn-inset-shadow: none;
+  --color-btn-hover-bg: #403a32;
+  --color-btn-hover-border: #403a32;
+  --color-btn-active-bg: #302c27;
+  --color-btn-active-border: #302c27;
+  --color-btn-selected-bg: #e1dcc3;
+  --color-btn-primary-text: #f4f1de;
+  --color-btn-primary-bg: #403a32;
+  --color-btn-primary-border: #403a32;
+  --color-btn-primary-shadow: none;
+  --color-btn-primary-inset-shadow: none;
+  --color-btn-primary-hover-bg: #302c27;
+  --color-btn-primary-hover-border: #302c27;
+  --color-btn-primary-selected-bg: #302c27;
+  --color-btn-primary-disabled-text: #f4f1de99;
+  --color-btn-primary-disabled-bg: #62594a;
+  --color-btn-primary-disabled-border: #62594a;
+  --color-action-list-item-default-hover-bg: #ebe7d1;
+  --color-segmented-control-bg: #ebe7d1;
+  --color-segmented-control-button-bg: #f4f1de;
+  --color-segmented-control-button-selected-border: #403a32;
+  --color-fg-default: #403a32;
+  --color-fg-muted: #62594a;
+  --color-fg-subtle: #706552;
+  --color-canvas-default: #f4f1de;
+  --color-canvas-overlay: #f4f1de;
+  --color-canvas-inset: #ebe7d1;
+  --color-canvas-subtle: #ebe7d1;
+  --color-border-default: #403a3255;
+  --color-border-muted: #403a3233;
+  --color-neutral-muted: #403a321a;
+  --color-accent-fg: #302c27;
+  --color-accent-emphasis: #403a32;
+  --color-accent-muted: #403a3266;
+  --color-accent-subtle: #e1dcc3;
+  --color-success-fg: #403a32;
+  --color-attention-fg: #51493d;
+  --color-attention-muted: #403a3255;
+  --color-attention-subtle: #e1dcc3;
+  --color-danger-fg: #6b2c20;
+  --color-danger-muted: #6b2c2066;
+  --color-danger-subtle: #f1ded8;
+  --color-primer-shadow-inset: none;
+  --color-scale-gray-1: #ebe7d1;
+  --color-scale-blue-1: #e1dcc3;
+  --color-social-reaction-bg-hover: #e1dcc3;
+  --color-social-reaction-bg-reacted-hover: #403a3222;
+}
+
+main .gsc-comment-box,
+main .gsc-comment,
+main .gsc-timeline,
+main .btn,
+main .btn-primary,
+main textarea,
+main input {
+  border-radius: 0 !important;
+}
+
+main .btn:hover {
+  color: #f4f1de;
+}
